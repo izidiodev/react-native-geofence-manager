@@ -2,8 +2,8 @@ module.exports = {
   dependency: {
     platforms: {
       android: {
-        componentDescriptors: [],
-        cmakeListsPath: undefined,
+        packageImportPath: 'import com.geofencemanager.GeofenceManagerPackage;',
+        packageInstance: 'new GeofenceManagerPackage()',
       },
       ios: {},
     },

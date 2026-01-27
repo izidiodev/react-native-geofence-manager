@@ -28,7 +28,7 @@ export type GeofenceBackgroundHandler = (event: GeofenceEvent) => Promise<void>;
 const notLinkedError = () =>
   Promise.reject(
     new Error(
-      'react-native-geofence-manager: Native module not linked. Rebuild your app.'
+      '❌ react-native-geofence-manager: Native module not linked. Rebuild your app.'
     )
   );
 
@@ -42,12 +42,17 @@ export const GeofenceManager = {
         )
       );
     }
-    return NativeGeofence.start(regions, options ?? {});
+    console.log(`🚀 react-native-geofence-manager: Starting with ${regions.length} region(s)`);
+    return NativeGeofence.start(regions, options ?? {}).then(() => {
+      console.log('✅ react-native-geofence-manager: Geofencing started successfully');
+    });
   },
 
   stop: (): Promise<void> => {
     if (!NativeGeofence) return notLinkedError();
-    return NativeGeofence.stop();
+    return NativeGeofence.stop().then(() => {
+      console.log('🛑 react-native-geofence-manager: Geofencing stopped');
+    });
   },
 
   onEnter: (cb: (region: GeofenceEventRegion) => void) =>
