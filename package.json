@@ -47,14 +47,14 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/GilvanIzidio/react-native-geofence-manager.git"
+    "url": "git+https://github.com/izidiodev/react-native-geofence-manager.git"
   },
-  "author": "Izidio <gilvam.izidio.dev@gmail.com> (https://github.com/GilvanIzidio)",
+  "author": "Izidio <izidio.dev.work@gmail.com> (https://github.com/izidiodev)",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/GilvanIzidio/react-native-geofence-manager/issues"
+    "url": "https://github.com/izidiodev/react-native-geofence-manager/issues"
   },
-  "homepage": "https://github.com/GilvanIzidio/react-native-geofence-manager#readme",
+  "homepage": "https://github.com/izidiodev/react-native-geofence-manager#readme",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
   },
