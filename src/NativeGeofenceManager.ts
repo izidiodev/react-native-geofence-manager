@@ -19,4 +19,12 @@ export interface Spec extends TurboModule {
   stop(): Promise<void>;
 }
 
-export default TurboModuleRegistry.getEnforcing<Spec>('GeofenceManager');
+const NativeModule = TurboModuleRegistry.get<Spec>('GeofenceManager');
+
+if (!NativeModule) {
+  console.warn(
+    'react-native-geofence-manager: Native module not found. Make sure you rebuilt the app after installing the package.'
+  );
+}
+
+export default NativeModule as Spec;
