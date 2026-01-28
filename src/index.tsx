@@ -11,7 +11,7 @@ const MAX_REGIONS = 100;
 export type GeofenceEventRegion = {
   id: string;
   name: string;
-  city: string;
+  data: string;
   latitude: number;
   longitude: number;
   radius: number;
@@ -42,7 +42,6 @@ export const GeofenceManager = {
         )
       );
     }
-    console.log(`🚀 react-native-geofence-manager: Starting with ${regions.length} region(s)`);
     return NativeGeofence.start(regions, options ?? {}).then(() => {
       console.log('✅ react-native-geofence-manager: Geofencing started successfully');
     });
@@ -69,6 +68,16 @@ export const GeofenceManager = {
       return;
     }
     AppRegistry.registerHeadlessTask('GeofenceHeadlessTask', () => handler);
+  },
+
+  isActive: (): Promise<boolean> => {
+    if (!NativeGeofence) return Promise.resolve(false);
+    return NativeGeofence.isActive();
+  },
+
+  getActiveRegions: (): Promise<Region[]> => {
+    if (!NativeGeofence) return Promise.resolve([]);
+    return NativeGeofence.getActiveRegions();
   },
 };
 

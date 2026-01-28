@@ -22,27 +22,28 @@ class GeofenceReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val geofencingEvent = GeofencingEvent.fromIntent(intent) ?: run {
-            Log.e(TAG, "GeofencingEvent é null")
+            Log.e(TAG, "⛔ GeofencingEvent é null")
             return
         }
 
         if (geofencingEvent.hasError()) {
-            Log.e(TAG, "Erro no geofencing: ${geofencingEvent.errorCode}")
+            Log.e(TAG, "⛔ Erro no geofencing: ${geofencingEvent.errorCode}")
             return
         }
 
         val triggeringGeofences = geofencingEvent.triggeringGeofences
         if (triggeringGeofences.isNullOrEmpty()) {
-            Log.w(TAG, "Nenhuma geofence disparada")
+            Log.w(TAG, "⚠️ Nenhuma geofence disparada")
             return
         }
 
-        val eventName = when (geofencingEvent.geofenceTransition) {
+        val transitionType = geofencingEvent.geofenceTransition
+        val eventName = when (transitionType) {
             Geofence.GEOFENCE_TRANSITION_ENTER -> "onEnter"
             Geofence.GEOFENCE_TRANSITION_EXIT -> "onExit"
             Geofence.GEOFENCE_TRANSITION_DWELL -> "onDwell"
             else -> {
-                Log.w(TAG, "Transição desconhecida: ${geofencingEvent.geofenceTransition}")
+                Log.w(TAG, "⚠️ Transição desconhecida: ${geofencingEvent.geofenceTransition}")
                 return
             }
         }
@@ -63,7 +64,7 @@ class GeofenceReceiver : BroadcastReceiver() {
                     .emit(eventName, params)
                 return
             } catch (e: Exception) {
-                Log.e(TAG, "Erro ao enviar evento: ${e.message}")
+                Log.e(TAG, "❌ Erro ao enviar evento: ${e.message}")
             }
         }
 
@@ -73,7 +74,7 @@ class GeofenceReceiver : BroadcastReceiver() {
     private fun buildRegionMap(region: Region?, regionId: String) = Arguments.createMap().apply {
         putString("id", region?.id ?: regionId)
         putString("name", region?.name ?: "")
-        putString("city", region?.city ?: "")
+        putString("data", region?.data ?: "")
         putDouble("latitude", region?.latitude ?: 0.0)
         putDouble("longitude", region?.longitude ?: 0.0)
         putDouble("radius", region?.radius?.toDouble() ?: 100.0)
@@ -85,14 +86,14 @@ class GeofenceReceiver : BroadcastReceiver() {
                 putExtra("eventName", eventName)
                 putExtra("regionId", region?.id ?: regionId)
                 putExtra("regionName", region?.name ?: "")
-                putExtra("regionCity", region?.city ?: "")
+                putExtra("regionData", region?.data ?: "")
                 putExtra("regionLatitude", region?.latitude ?: 0.0)
                 putExtra("regionLongitude", region?.longitude ?: 0.0)
                 putExtra("regionRadius", region?.radius?.toDouble() ?: 100.0)
             }
             context.startService(serviceIntent)
         } catch (e: Exception) {
-            Log.e(TAG, "Erro ao iniciar HeadlessTask: ${e.message}")
+            Log.e(TAG, "❌ Erro ao iniciar HeadlessTask: ${e.message}")
         }
     }
 }

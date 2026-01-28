@@ -1,34 +1,22 @@
-import { useEffect, useState, useCallback } from 'react';
-import {
-  Text,
-  View,
-  StyleSheet,
-  PermissionsAndroid,
-  Platform,
-  Alert,
-  TextInput,
-  TouchableOpacity,
-  FlatList,
-  Modal,
-  SafeAreaView,
-  StatusBar,
-} from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState } from "react";
+import { Alert, FlatList, Modal, PermissionsAndroid, Platform, SafeAreaView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { GeofenceManager, type Region } from 'react-native-geofence-manager';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { GeofenceItem } from "./components/geofenceItem";
 
 const STORAGE_KEY = '@geofences';
+export type StoredGeofence = Region & { selected: boolean };
 
-type StoredGeofence = Region & { selected: boolean };
 type FormState = {
   id: string;
   name: string;
-  city: string;
+  data: string;
   latitude: string;
   longitude: string;
   radius: string;
 };
 
-export default function App() {
+const App = () => {
   const [geofences, setGeofences] = useState<StoredGeofence[]>([]);
   const [isMonitoring, setIsMonitoring] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
@@ -36,33 +24,19 @@ export default function App() {
   const [form, setForm] = useState<FormState>({
     id: '',
     name: '',
-    city: '',
+    data: '',
     latitude: '',
     longitude: '',
     radius: '100',
   });
 
-  const loadGeofences = useCallback(async () => {
-    try {
-      const data = await AsyncStorage.getItem(STORAGE_KEY);
-      if (data) {
-        setGeofences(JSON.parse(data));
-      }
-    } catch (e) {
-      console.warn('Erro ao carregar geofences:', e);
-    }
-  }, []);
-
-  const saveGeofences = useCallback(async (data: StoredGeofence[]) => {
-    try {
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      setGeofences(data);
-    } catch (e) {
-      console.warn('Erro ao salvar geofences:', e);
-    }
-  }, []);
+  const checkMonitoringStatus = async () => {
+    const isActive = await GeofenceManager.isActive();
+    setIsMonitoring(isActive);
+  }
 
   const requestPermissions = async () => {
+    // In the future, we will implement a permission request feature on iOS.
     if (Platform.OS !== 'android') return true;
 
     try {
@@ -70,7 +44,7 @@ export default function App() {
         PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
       );
       if (fine !== PermissionsAndroid.RESULTS.GRANTED) {
-        Alert.alert('Erro', 'Permissão de localização necessária');
+        Alert.alert('Erro', 'Location permission required. 😒');
         return false;
       }
 
@@ -85,10 +59,25 @@ export default function App() {
     }
   };
 
-  useEffect(() => {
-    requestPermissions();
-    loadGeofences();
-  }, [loadGeofences]);
+  const loadGeofences = async () => {
+    try {
+      const data = await AsyncStorage.getItem(STORAGE_KEY);
+      if (data) {
+        setGeofences(JSON.parse(data));
+      }
+    } catch (e) {
+      console.warn('Error loading geofences:', e);
+    }
+  };
+
+  const saveGeofences = async (data: StoredGeofence[]) => {
+    try {
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      setGeofences(data);
+    } catch (e) {
+      console.warn('Error saving geofences:', e);
+    }
+  };
 
   const toggleSelect = (id: string) => {
     const updated = geofences.map((g) =>
@@ -97,48 +86,22 @@ export default function App() {
     saveGeofences(updated);
   };
 
-  const openAddModal = () => {
-    setEditingId(null);
-    setForm({
-      id: '',
-      name: '',
-      city: '',
-      latitude: '',
-      longitude: '',
-      radius: '100',
-    });
-    setModalVisible(true);
-  };
-
-  const openEditModal = (geofence: StoredGeofence) => {
-    setEditingId(geofence.id);
-    setForm({
-      id: geofence.id,
-      name: geofence.name,
-      city: geofence.city,
-      latitude: String(geofence.latitude),
-      longitude: String(geofence.longitude),
-      radius: String(geofence.radius || 100),
-    });
-    setModalVisible(true);
-  };
-
   const saveGeofence = () => {
     if (
       !form.id ||
       !form.name ||
-      !form.city ||
+      !form.data ||
       !form.latitude ||
       !form.longitude
     ) {
-      Alert.alert('Erro', 'Preencha todos os campos obrigatórios');
+      Alert.alert('Erro', 'Please fill in all required fields.');
       return;
     }
 
     const newGeofence: StoredGeofence = {
       id: form.id,
       name: form.name,
-      city: form.city,
+      data: form.data,
       latitude: parseFloat(form.latitude),
       longitude: parseFloat(form.longitude),
       radius: parseFloat(form.radius) || 100,
@@ -160,11 +123,37 @@ export default function App() {
     setModalVisible(false);
   };
 
+  const openAddModal = () => {
+    setEditingId(null);
+    setForm({
+      id: '',
+      name: '',
+      data: '',
+      latitude: '',
+      longitude: '',
+      radius: '100',
+    });
+    setModalVisible(true);
+  };
+
+  const openEditModal = (geofence: StoredGeofence) => {
+    setEditingId(geofence.id);
+    setForm({
+      id: geofence.id,
+      name: geofence.name,
+      data: geofence.data,
+      latitude: String(geofence.latitude),
+      longitude: String(geofence.longitude),
+      radius: String(geofence.radius || 100),
+    });
+    setModalVisible(true);
+  };
+
   const deleteGeofence = (id: string) => {
-    Alert.alert('Remover', `Deseja remover "${id}"?`, [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert('Remove', `Are you sure you want to remove "${id}"?`, [
+      { text: 'Cancel', style: 'cancel' },
       {
-        text: 'Remover',
+        text: 'Remove',
         style: 'destructive',
         onPress: () => {
           const updated = geofences.filter((g) => g.id !== id);
@@ -177,7 +166,7 @@ export default function App() {
   const startMonitoring = async () => {
     const selected = geofences.filter((g) => g.selected);
     if (selected.length === 0) {
-      Alert.alert('Aviso', 'Selecione pelo menos uma geofence');
+      Alert.alert('Warning', 'Select at least one geofence');
       return;
     }
 
@@ -185,81 +174,62 @@ export default function App() {
     if (!hasPermission) return;
 
     const regions: Region[] = selected.map(
-      ({ id, name, city, latitude, longitude, radius }) => ({
+      ({ id, name, data, latitude, longitude, radius }) => ({
         id,
         name,
-        city,
+        data,
         latitude,
         longitude,
         radius,
       })
     );
 
-    GeofenceManager.start(regions, { headlessTaskTimeout: 3000 });
-    setIsMonitoring(true);
-    Alert.alert('Sucesso', `Monitorando ${selected.length} geofence(s)`);
+    GeofenceManager.start(regions, { headlessTaskTimeout: 3000 }).then(() => {
+      setIsMonitoring(true);
+      Alert.alert('Success', `Monitoring ${selected.length} geofence(s)`);
+    });
+
   };
 
   const stopMonitoring = () => {
-    GeofenceManager.stop();
-    setIsMonitoring(false);
-    Alert.alert('Parado', 'Monitoramento encerrado');
+    GeofenceManager.stop().then(() => {
+      setIsMonitoring(false);
+      Alert.alert('Stopped', 'Monitoring stopped');
+    });
   };
 
-  const selectedCount = geofences.filter((g) => g.selected).length;
+  useEffect(() => {
+    requestPermissions();
+    checkMonitoringStatus()
+    loadGeofences()
+  }, [])
 
-  const renderItem = ({ item }: { item: StoredGeofence }) => (
-    <TouchableOpacity
-      style={[styles.card, item.selected && styles.cardSelected]}
-      onPress={() => toggleSelect(item.id)}
-      onLongPress={() => openEditModal(item)}
-    >
-      <View style={styles.cardContent}>
-        <View style={styles.checkbox}>
-          {item.selected && <View style={styles.checkboxInner} />}
-        </View>
-        <View style={styles.cardInfo}>
-          <Text style={styles.cardTitle}>{item?.name}</Text>
-          <Text style={styles.cardSubtitle}>
-            {item?.city} • {item?.latitude?.toFixed(6)},{' '}
-            {item?.longitude?.toFixed(6)} • {item?.radius}m
-          </Text>
-        </View>
-        <TouchableOpacity
-          style={styles.deleteBtn}
-          onPress={() => deleteGeofence(item.id)}
-        >
-          <Text style={styles.deleteBtnText}>✕</Text>
-        </TouchableOpacity>
-      </View>
-    </TouchableOpacity>
-  );
+  const selectedCount = geofences.filter((g) => g.selected).length;
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#0f0f0f" />
-
       <View style={styles.header}>
         <Text style={styles.title}>Geofences</Text>
         <View style={[styles.statusBadge, isMonitoring && styles.statusActive]}>
           <Text style={styles.statusText}>
-            {isMonitoring ? 'ATIVO' : 'INATIVO'}
+            {isMonitoring ? 'ACTIVE' : 'INACTIVE'}
           </Text>
         </View>
       </View>
 
       {geofences.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyText}>Nenhuma geofence cadastrada</Text>
+          <Text style={styles.emptyText}>No geofences registered. 😔</Text>
           <Text style={styles.emptySubtext}>
-            Toque no botão + para adicionar
+            Tap the + button to add
           </Text>
         </View>
       ) : (
         <FlatList
           data={geofences}
           keyExtractor={(item) => item.id}
-          renderItem={renderItem}
+          renderItem={({ item }) => <GeofenceItem item={item} deleteGeofence={deleteGeofence} toggleSelect={toggleSelect} openEditModal={openEditModal} />}
           contentContainerStyle={styles.list}
         />
       )}
@@ -269,7 +239,7 @@ export default function App() {
           style={[styles.btn, styles.btnSecondary]}
           onPress={openAddModal}
         >
-          <Text style={styles.btnText}>+ Adicionar</Text>
+          <Text style={styles.btnText}>+ Add</Text>
         </TouchableOpacity>
 
         {isMonitoring ? (
@@ -277,7 +247,7 @@ export default function App() {
             style={[styles.btn, styles.btnDanger]}
             onPress={stopMonitoring}
           >
-            <Text style={styles.btnText}>Parar</Text>
+            <Text style={styles.btnText}>Stop</Text>
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
@@ -300,12 +270,12 @@ export default function App() {
         <View style={styles.modalOverlay}>
           <View style={styles.modal}>
             <Text style={styles.modalTitle}>
-              {editingId ? 'Editar Geofence' : 'Nova Geofence'}
+              {editingId ? 'Edit Geofence' : 'New Geofence'}
             </Text>
 
             <TextInput
               style={styles.input}
-              placeholder="ID (identificador único)"
+              placeholder="ID (unique identifier)"
               placeholderTextColor="#666"
               value={form.id}
               onChangeText={(text) => setForm({ ...form, id: text })}
@@ -314,7 +284,7 @@ export default function App() {
 
             <TextInput
               style={styles.input}
-              placeholder="Nome (ex: Shopping Center)"
+              placeholder="Name (ex: Shopping Center)"
               placeholderTextColor="#666"
               value={form.name}
               onChangeText={(text) => setForm({ ...form, name: text })}
@@ -322,10 +292,10 @@ export default function App() {
 
             <TextInput
               style={styles.input}
-              placeholder="Cidade (ex: São Paulo)"
+              placeholder="City (ex: São Paulo)"
               placeholderTextColor="#666"
-              value={form.city}
-              onChangeText={(text) => setForm({ ...form, city: text })}
+              value={form.data}
+              onChangeText={(text) => setForm({ ...form, data: text })}
             />
 
             <TextInput
@@ -348,7 +318,7 @@ export default function App() {
 
             <TextInput
               style={styles.input}
-              placeholder="Raio (metros)"
+              placeholder="Radius (meters)"
               placeholderTextColor="#666"
               keyboardType="numeric"
               value={form.radius}
@@ -360,20 +330,20 @@ export default function App() {
                 style={[styles.btn, styles.btnSecondary]}
                 onPress={() => setModalVisible(false)}
               >
-                <Text style={styles.btnText}>Cancelar</Text>
+                <Text style={styles.btnText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.btn, styles.btnPrimary]}
                 onPress={saveGeofence}
               >
-                <Text style={styles.btnText}>Salvar</Text>
+                <Text style={styles.btnText}>Save</Text>
               </TouchableOpacity>
             </View>
           </View>
         </View>
       </Modal>
     </SafeAreaView>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -545,3 +515,5 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
 });
+
+export default App;

@@ -16,7 +16,7 @@ class GeofenceHeadlessTaskService : HeadlessJsTaskService() {
         val regionMap = Arguments.createMap().apply {
             putString("id", regionId)
             putString("name", extras.getString("regionName") ?: "")
-            putString("city", extras.getString("regionCity") ?: "")
+            putString("data", extras.getString("regionData") ?: "")
             putDouble("latitude", extras.getDouble("regionLatitude", 0.0))
             putDouble("longitude", extras.getDouble("regionLongitude", 0.0))
             putDouble("radius", extras.getDouble("regionRadius", 100.0))

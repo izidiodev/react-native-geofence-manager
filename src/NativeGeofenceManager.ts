@@ -3,7 +3,7 @@ import { TurboModuleRegistry, type TurboModule } from 'react-native';
 export type Region = {
   id: string;
   name: string;
-  city: string;
+  data: string;
   latitude: number;
   longitude: number;
   radius?: number;
@@ -17,6 +17,8 @@ export type GeofenceOptions = {
 export interface Spec extends TurboModule {
   start(regions: Region[], options?: GeofenceOptions): Promise<void>;
   stop(): Promise<void>;
+  isActive(): Promise<boolean>;
+  getActiveRegions(): Promise<Region[]>;
 }
 
 const NativeModule = TurboModuleRegistry.get<Spec>('GeofenceManager');
