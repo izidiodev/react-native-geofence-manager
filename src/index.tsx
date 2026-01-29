@@ -4,7 +4,9 @@ import NativeGeofence, {
 } from './NativeGeofenceManager';
 import { AppRegistry, NativeEventEmitter, Platform } from 'react-native';
 
-const emitter = new NativeEventEmitter(NativeGeofence as any);
+const emitter = NativeGeofence
+  ? new NativeEventEmitter(NativeGeofence as any)
+  : null;
 
 const MAX_REGIONS = 100;
 
@@ -55,13 +57,13 @@ export const GeofenceManager = {
   },
 
   onEnter: (cb: (region: GeofenceEventRegion) => void) =>
-    emitter.addListener('onEnter', cb as any),
+    emitter?.addListener('onEnter', cb as any) ?? { remove: () => {} },
 
   onExit: (cb: (region: GeofenceEventRegion) => void) =>
-    emitter.addListener('onExit', cb as any),
+    emitter?.addListener('onExit', cb as any) ?? { remove: () => {} },
 
   onDwell: (cb: (region: GeofenceEventRegion) => void) =>
-    emitter.addListener('onDwell', cb as any),
+    emitter?.addListener('onDwell', cb as any) ?? { remove: () => {} },
 
   registerBackgroundHandler: (handler: GeofenceBackgroundHandler): void => {
     if (Platform.OS !== 'android') {
