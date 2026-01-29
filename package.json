@@ -1,6 +1,6 @@
 {
   "name": "react-native-geofence-manager",
-  "version": "0.1.0-beta.7",
+  "version": "0.1.0-beta.8",
   "description": "Robust manager for your geofencing areas.",
   "main": "./lib/commonjs/index.js",
   "module": "./lib/module/index.js",
@@ -43,6 +43,8 @@
     "lint": "eslint \"**/*.{js,ts,tsx}\"",
     "test": "jest",
     "release": "release-it --only-version",
+    "build:clean":"rm -rf lib && yarn prepare",
+    "publish:beta":"npm publish --tag beta",
     "clean": "rm -rf node_modules example/node_modules lib android/build example/android/build example/android/app/build example/android/.gradle .yarn/cache && yarn cache clean && yarn install && yarn prepare"
   },
   "keywords": [
