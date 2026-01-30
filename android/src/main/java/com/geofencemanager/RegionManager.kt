@@ -145,13 +145,10 @@ object RegionManager {
         Log.d(TAG, "✅ ${geofenceList.size} Geofence objects criados")
 
         Log.d(TAG, "🔧 Construindo GeofencingRequest...")
-        Log.d(TAG, "   └─ initialTrigger: ENTER | DWELL")
+        Log.d(TAG, "   └─ initialTrigger: NENHUM (0) - Só dispara em transições reais")
 
         val geofencingRequest = GeofencingRequest.Builder()
-            .setInitialTrigger(
-                GeofencingRequest.INITIAL_TRIGGER_ENTER or
-                GeofencingRequest.INITIAL_TRIGGER_DWELL
-            )
+            .setInitialTrigger(0) // Não dispara no registro, só em transições reais
             .addGeofences(geofenceList)
             .build()
 

@@ -81,8 +81,17 @@ class GeofenceReceiver : BroadcastReceiver() {
         }
 
         Log.d(TAG, "🎯 Processando ${triggeringGeofences.size} geofence(s) disparada(s):")
+        Log.d(TAG, "════════════════════════════════════════")
+        Log.d(TAG, "⚠️ LISTA DE GEOFENCES DISPARADAS:")
+        Log.d(TAG, "════════════════════════════════════════")
         for ((index, geofence) in triggeringGeofences.withIndex()) {
             Log.d(TAG, "   └─ [$index] requestId: ${geofence.requestId}")
+        }
+        Log.d(TAG, "════════════════════════════════════════")
+
+        // Processa cada geofence disparada
+        for ((index, geofence) in triggeringGeofences.withIndex()) {
+            Log.d(TAG, "📤 Enviando evento [$index]: ${geofence.requestId}")
             sendEvent(context, eventName, geofence.requestId)
         }
     }
