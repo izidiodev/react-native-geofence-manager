@@ -22,7 +22,7 @@ data class Region(
     val data: String,
     val latitude: Double,
     val longitude: Double,
-    val radius: Float = 100f
+    val radius: Float = 150f
 )
 
 object RegionManager {
@@ -30,6 +30,8 @@ object RegionManager {
     private const val PREFS_NAME = "GeofenceManagerPrefs"
     private const val REGIONS_KEY = "registered_regions"
     private const val HEADLESS_TIMEOUT_KEY = "headless_task_timeout"
+    private const val DWELL_DELAY_KEY = "dwell_delay"
+    private const val NOTIFICATION_RESPONSIVENESS_KEY = "notification_responsiveness"
     private const val ACTIVE_KEY = "geofence_active"
 
     private var geofencingClient: GeofencingClient? = null
@@ -39,7 +41,8 @@ object RegionManager {
         context: Context,
         regions: List<Region>,
         dwellDelay: Int = 5000,
-        headlessTaskTimeout: Int = 30000,
+        headlessTaskTimeout: Int = 10000,
+        notificationResponsiveness: Int = 300000,
         onSuccess: (() -> Unit)? = null,
         onError: ((String) -> Unit)? = null
     ) {
@@ -49,6 +52,7 @@ object RegionManager {
         Log.d(TAG, "📊 Parâmetros:")
         Log.d(TAG, "   └─ Regiões: ${regions.size}")
         Log.d(TAG, "   └─ dwellDelay: ${dwellDelay}ms")
+        Log.d(TAG, "   └─ notificationResponsiveness: ${notificationResponsiveness}ms")
         Log.d(TAG, "   └─ headlessTaskTimeout: ${headlessTaskTimeout}ms")
 
         if (regions.isEmpty()) {
@@ -86,6 +90,12 @@ object RegionManager {
         Log.d(TAG, "💾 Salvando headlessTimeout: ${headlessTaskTimeout}ms")
         saveHeadlessTimeout(context, headlessTaskTimeout)
 
+        Log.d(TAG, "💾 Salvando dwellDelay: ${dwellDelay}ms")
+        saveDwellDelay(context, dwellDelay)
+
+        Log.d(TAG, "💾 Salvando notificationResponsiveness: ${notificationResponsiveness}ms")
+        saveNotificationResponsiveness(context, notificationResponsiveness)
+
         Log.d(TAG, "🔄 Obtendo GeofencingClient...")
         geofencingClient = LocationServices.getGeofencingClient(context)
         Log.d(TAG, "   └─ GeofencingClient: $geofencingClient")
@@ -102,7 +112,7 @@ object RegionManager {
                     Log.w(TAG, "   └─ Exception: ${task.exception?.message}")
                 }
                 Log.d(TAG, "🔄 Chamando addNewGeofences()...")
-                addNewGeofences(context, regions, dwellDelay, onSuccess, onError)
+                addNewGeofences(context, regions, dwellDelay, notificationResponsiveness, onSuccess, onError)
             }
     }
 
@@ -110,6 +120,7 @@ object RegionManager {
         context: Context,
         regions: List<Region>,
         dwellDelay: Int,
+        notificationResponsiveness: Int,
         onSuccess: (() -> Unit)? = null,
         onError: ((String) -> Unit)? = null
     ) {
@@ -127,6 +138,7 @@ object RegionManager {
             Log.d(TAG, "      └─ dwellDelay: ${dwellDelay}ms")
             Log.d(TAG, "      └─ transitions: ENTER | EXIT | DWELL")
             Log.d(TAG, "      └─ expiration: NEVER_EXPIRE")
+            Log.d(TAG, "      └─ notificationResponsiveness: ${notificationResponsiveness}ms")
 
             Geofence.Builder()
                 .setRequestId(region.id)
@@ -138,17 +150,17 @@ object RegionManager {
                     Geofence.GEOFENCE_TRANSITION_DWELL
                 )
                 .setLoiteringDelay(dwellDelay)
-                .setNotificationResponsiveness(0)
+                .setNotificationResponsiveness(notificationResponsiveness)
                 .build()
         }
 
         Log.d(TAG, "✅ ${geofenceList.size} Geofence objects criados")
 
         Log.d(TAG, "🔧 Construindo GeofencingRequest...")
-        Log.d(TAG, "   └─ initialTrigger: NENHUM (0) - Só dispara em transições reais")
+        Log.d(TAG, "   └─ initialTrigger: INITIAL_TRIGGER_DWELL (só dispara se já estiver dentro e permanecer)")
 
         val geofencingRequest = GeofencingRequest.Builder()
-            .setInitialTrigger(0) // Não dispara no registro, só em transições reais
+            .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_DWELL)
             .addGeofences(geofenceList)
             .build()
 
@@ -250,7 +262,7 @@ object RegionManager {
     }
 
     fun getHeadlessTimeout(context: Context): Int {
-        val timeout = getPrefs(context).getInt(HEADLESS_TIMEOUT_KEY, 30000)
+        val timeout = getPrefs(context).getInt(HEADLESS_TIMEOUT_KEY, 10000)
         Log.d(TAG, "⏱️ getHeadlessTimeout() = ${timeout}ms")
         return timeout
     }
@@ -259,6 +271,32 @@ object RegionManager {
         Log.d(TAG, "💾 saveHeadlessTimeout(${timeout}ms)")
         getPrefs(context).edit()
             .putInt(HEADLESS_TIMEOUT_KEY, timeout)
+            .apply()
+    }
+
+    fun getDwellDelay(context: Context): Int {
+        val delay = getPrefs(context).getInt(DWELL_DELAY_KEY, 5000)
+        Log.d(TAG, "⏱️ getDwellDelay() = ${delay}ms")
+        return delay
+    }
+
+    private fun saveDwellDelay(context: Context, delay: Int) {
+        Log.d(TAG, "💾 saveDwellDelay(${delay}ms)")
+        getPrefs(context).edit()
+            .putInt(DWELL_DELAY_KEY, delay)
+            .apply()
+    }
+
+    fun getNotificationResponsiveness(context: Context): Int {
+        val responsiveness = getPrefs(context).getInt(NOTIFICATION_RESPONSIVENESS_KEY, 300000)
+        Log.d(TAG, "⏱️ getNotificationResponsiveness() = ${responsiveness}ms")
+        return responsiveness
+    }
+
+    private fun saveNotificationResponsiveness(context: Context, responsiveness: Int) {
+        Log.d(TAG, "💾 saveNotificationResponsiveness(${responsiveness}ms)")
+        getPrefs(context).edit()
+            .putInt(NOTIFICATION_RESPONSIVENESS_KEY, responsiveness)
             .apply()
     }
 

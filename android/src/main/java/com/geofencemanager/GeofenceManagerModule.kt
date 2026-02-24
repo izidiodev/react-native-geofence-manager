@@ -65,11 +65,13 @@ class GeofenceManagerModule(reactContext: ReactApplicationContext) :
 
             val regionList = parseRegions(regions)
             val dwellDelay = options?.takeIf { it.hasKey("dwellDelay") }?.getInt("dwellDelay") ?: 5000
-            val headlessTaskTimeout = options?.takeIf { it.hasKey("headlessTaskTimeout") }?.getInt("headlessTaskTimeout") ?: 30000
+            val headlessTaskTimeout = options?.takeIf { it.hasKey("headlessTaskTimeout") }?.getInt("headlessTaskTimeout") ?: 10000
+            val notificationResponsiveness = options?.takeIf { it.hasKey("notificationResponsiveness") }?.getInt("notificationResponsiveness") ?: 300000
 
             Log.d(TAG, "⚙️ Configurações:")
             Log.d(TAG, "   └─ dwellDelay: ${dwellDelay}ms")
             Log.d(TAG, "   └─ headlessTaskTimeout: ${headlessTaskTimeout}ms")
+            Log.d(TAG, "   └─ notificationResponsiveness: ${notificationResponsiveness}ms")
             Log.d(TAG, "📍 Regiões parseadas: ${regionList.size}")
             regionList.forEachIndexed { index, region ->
                 Log.d(TAG, "   └─ [$index] id=${region.id}, name=${region.name}")
@@ -83,6 +85,7 @@ class GeofenceManagerModule(reactContext: ReactApplicationContext) :
                 regions = regionList,
                 dwellDelay = dwellDelay,
                 headlessTaskTimeout = headlessTaskTimeout,
+                notificationResponsiveness = notificationResponsiveness,
                 onSuccess = {
                     Log.d(TAG, "✅ START() SUCESSO - Promise resolvida")
                     promise.resolve(null)
@@ -182,7 +185,7 @@ class GeofenceManagerModule(reactContext: ReactApplicationContext) :
                 data = map.getString("data") ?: "",
                 latitude = map.getDouble("latitude"),
                 longitude = map.getDouble("longitude"),
-                radius = map.takeIf { it.hasKey("radius") }?.getDouble("radius")?.toFloat() ?: 100f
+                radius = map.takeIf { it.hasKey("radius") }?.getDouble("radius")?.toFloat() ?: 150f
             )
             Log.d(TAG, "   └─ [$i] OK - id=${region.id}")
             list.add(region)

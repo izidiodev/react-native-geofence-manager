@@ -3,7 +3,9 @@ package com.geofencemanager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.util.Log
+import androidx.core.content.ContextCompat
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.ReactContext
 import com.facebook.react.modules.core.DeviceEventManagerModule
@@ -178,8 +180,16 @@ class GeofenceReceiver : BroadcastReceiver() {
             Log.d(TAG, "      └─ regionLat: ${region?.latitude ?: 0.0}")
             Log.d(TAG, "      └─ regionLng: ${region?.longitude ?: 0.0}")
 
-            Log.d(TAG, "🚀 Chamando context.startService()...")
-            context.startService(serviceIntent)
+            Log.d(TAG, "🚀 Iniciando HeadlessTask service...")
+            Log.d(TAG, "   └─ Android SDK: ${Build.VERSION.SDK_INT}")
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Log.d(TAG, "   └─ Usando ContextCompat.startForegroundService (Android 8+)")
+                ContextCompat.startForegroundService(context, serviceIntent)
+            } else {
+                Log.d(TAG, "   └─ Usando context.startService (Android < 8)")
+                context.startService(serviceIntent)
+            }
             Log.d(TAG, "✅ HeadlessTask service iniciado!")
 
         } catch (e: Exception) {
