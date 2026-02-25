@@ -2,11 +2,9 @@ import NativeGeofence, {
   type Region,
   type GeofenceOptions,
 } from './NativeGeofenceManager';
-import { AppRegistry, NativeEventEmitter, Platform } from 'react-native';
+import { NativeEventEmitter } from 'react-native';
 
 const emitter = new NativeEventEmitter(NativeGeofence as any);
-
-const MAX_REGIONS = 100;
 
 export type GeofenceEventRegion = {
   id: string;
@@ -26,16 +24,8 @@ export type GeofenceEvent = {
 export type GeofenceBackgroundHandler = (event: GeofenceEvent) => Promise<void>;
 
 export const GeofenceManager = {
-  start: (regions: Region[], options?: GeofenceOptions): Promise<void> => {
-    if (regions.length > MAX_REGIONS) {
-      return Promise.reject(
-        new Error(
-          `Limite máximo de ${MAX_REGIONS} regiões excedido. Recebido: ${regions.length}`
-        )
-      );
-    }
-    return NativeGeofence.start(regions, options ?? {});
-  },
+  start: (regions: Region[], options?: GeofenceOptions): Promise<void> =>
+    NativeGeofence.start(regions, options ?? {}),
 
   stop: NativeGeofence.stop,
 
@@ -48,12 +38,7 @@ export const GeofenceManager = {
   onDwell: (cb: (region: GeofenceEventRegion) => void) =>
     emitter.addListener('onDwell', cb as any),
 
-  registerBackgroundHandler: (handler: GeofenceBackgroundHandler): void => {
-    if (Platform.OS !== 'android') {
-      return;
-    }
-    AppRegistry.registerHeadlessTask('GeofenceHeadlessTask', () => handler);
-  },
+  registerBackgroundHandler: (_handler: GeofenceBackgroundHandler): void => {},
 };
 
 export type { Region, GeofenceOptions } from './NativeGeofenceManager';

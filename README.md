@@ -1,24 +1,20 @@
 # react-native-geofence-manager
 
-Robust manager for your geofencing areas.
+React Native library.
 
 ## Installation
-
 
 ```sh
 npm install react-native-geofence-manager
 ```
 
-
 ## Usage
 
-
 ```js
-import { multiply } from 'react-native-geofence-manager';
+import { GeofenceManager } from 'react-native-geofence-manager';
 
-// ...
-
-const result = multiply(3, 7);
+// GeofenceManager.start(regions, options?)
+// GeofenceManager.stop()
 ```
 
 

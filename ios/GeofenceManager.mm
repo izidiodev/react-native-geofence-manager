@@ -1,11 +1,6 @@
 #import "GeofenceManager.h"
 
 @implementation GeofenceManager
-- (NSNumber *)multiply:(double)a b:(double)b {
-    NSNumber *result = @(a * b);
-
-    return result;
-}
 
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
     (const facebook::react::ObjCTurboModule::InitParams &)params
@@ -16,6 +11,16 @@
 + (NSString *)moduleName
 {
   return @"GeofenceManager";
+}
+
+- (void)start:(NSArray *)regions options:(NSDictionary *)options resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  resolve(nil);
+}
+
+- (void)stop:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  resolve(nil);
 }
 
 @end
