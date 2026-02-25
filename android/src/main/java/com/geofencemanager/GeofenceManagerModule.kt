@@ -1,84 +1,15 @@
 package com.geofencemanager
 
-import android.util.Log
-import com.facebook.react.bridge.LifecycleEventListener
-import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
-import com.facebook.react.bridge.ReadableArray
-import com.facebook.react.bridge.ReadableMap
 
 class GeofenceManagerModule(reactContext: ReactApplicationContext) :
-    NativeGeofenceManagerSpec(reactContext), LifecycleEventListener {
+    NativeGeofenceManagerSpec(reactContext) {
 
     companion object {
         const val NAME = "GeofenceManager"
-        private const val TAG = "GeofenceManagerModule"
-        private const val MAX_REGIONS = 100
-    }
-
-    init {
-        GeofenceReceiver.reactContext = reactContext
-        reactContext.addLifecycleEventListener(this)
     }
 
     override fun getName(): String = NAME
 
-    override fun onHostResume() {
-        GeofenceReceiver.reactContext = reactApplicationContext
-    }
-
-    override fun onHostPause() {}
-
-    override fun onHostDestroy() {}
-
-    override fun start(regions: ReadableArray, options: ReadableMap?, promise: Promise) {
-        try {
-            if (regions.size() > MAX_REGIONS) {
-                promise.reject(
-                    "GEOFENCE_LIMIT_EXCEEDED",
-                    "Limite máximo de $MAX_REGIONS regiões excedido. Recebido: ${regions.size()}"
-                )
-                return
-            }
-
-            val regionList = parseRegions(regions)
-            val dwellDelay = options?.takeIf { it.hasKey("dwellDelay") }?.getInt("dwellDelay") ?: 5000
-            val headlessTaskTimeout = options?.takeIf { it.hasKey("headlessTaskTimeout") }?.getInt("headlessTaskTimeout") ?: 30000
-            Log.d(TAG, "Iniciando geofencing com ${regionList.size} região(ões)")
-            RegionManager.registerGeofences(reactApplicationContext, regionList, dwellDelay, headlessTaskTimeout)
-            promise.resolve(null)
-        } catch (e: Exception) {
-            Log.e(TAG, "Erro ao iniciar: ${e.message}")
-            promise.reject("GEOFENCE_ERROR", e.message)
-        }
-    }
-
-    override fun stop(promise: Promise) {
-        try {
-            Log.d(TAG, "Parando geofencing")
-            RegionManager.removeAllGeofences(reactApplicationContext)
-            promise.resolve(null)
-        } catch (e: Exception) {
-            Log.e(TAG, "Erro ao parar: ${e.message}")
-            promise.reject("GEOFENCE_ERROR", e.message)
-        }
-    }
-
-    private fun parseRegions(regions: ReadableArray): List<Region> {
-        val list = mutableListOf<Region>()
-        for (i in 0 until regions.size()) {
-            val map = regions.getMap(i) ?: continue
-            list.add(
-                Region(
-                    id = map.getString("id") ?: "region_$i",
-                    name = map.getString("name") ?: "",
-                    city = map.getString("city") ?: "",
-                    latitude = map.getDouble("latitude"),
-                    longitude = map.getDouble("longitude"),
-                    radius = map.takeIf { it.hasKey("radius") }?.getDouble("radius")?.toFloat() ?: 100f
-                )
-            )
-        }
-        return list
-    }
+    override fun multiply(a: Double, b: Double): Double = a * b
 }
