@@ -13,14 +13,9 @@
   return @"GeofenceManager";
 }
 
-- (void)start:(NSArray *)regions options:(NSDictionary *)options resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+- (NSNumber *)multiply:(double)a b:(double)b
 {
-  resolve(nil);
-}
-
-- (void)stop:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
-{
-  resolve(nil);
+  return @(a * b);
 }
 
 @end

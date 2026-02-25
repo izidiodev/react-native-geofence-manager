@@ -1,9 +1,6 @@
 package com.geofencemanager
 
-import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
-import com.facebook.react.bridge.ReadableArray
-import com.facebook.react.bridge.ReadableMap
 
 class GeofenceManagerModule(reactContext: ReactApplicationContext) :
     NativeGeofenceManagerSpec(reactContext) {
@@ -14,11 +11,5 @@ class GeofenceManagerModule(reactContext: ReactApplicationContext) :
 
     override fun getName(): String = NAME
 
-    override fun start(regions: ReadableArray, options: ReadableMap?, promise: Promise) {
-        promise.resolve(null)
-    }
-
-    override fun stop(promise: Promise) {
-        promise.resolve(null)
-    }
+    override fun multiply(a: Double, b: Double): Double = a * b
 }

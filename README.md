@@ -11,10 +11,9 @@ npm install react-native-geofence-manager
 ## Usage
 
 ```js
-import { GeofenceManager } from 'react-native-geofence-manager';
+import { multiply } from 'react-native-geofence-manager';
 
-// GeofenceManager.start(regions, options?)
-// GeofenceManager.stop()
+const result = multiply(3, 7);
 ```
 
 
