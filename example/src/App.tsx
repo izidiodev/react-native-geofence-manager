@@ -12,11 +12,7 @@ import {
   addGeofences,
   addGeofenceEventListener,
 } from 'react-native-geofence-manager';
-import {
-  notifyGeofenceEvent,
-  ensureGeofenceChannel,
-} from './notifications';
-import { log, warn } from './logger';
+import { notifyGeofenceEvent, ensureGeofenceChannel } from './notifications';
 
 const POST_NOTIFICATIONS = 'android.permission.POST_NOTIFICATIONS';
 
@@ -62,25 +58,25 @@ async function requestGeofencePermissions(): Promise<boolean> {
   }
 }
 
+const GEOFENCES = [
+  {
+    id: '1',
+    name: 'Posto trevo',
+    latitude: -10.996016,
+    longitude: -44.508953,
+    radius: 100,
+  },
+  {
+    id: '2',
+    name: 'Posto São Marcos',
+    latitude: -11.010147,
+    longitude: -44.509482,
+    radius: 100,
+  },
+];
+
 export default function App() {
   const [permissionsOk, setPermissionsOk] = useState<boolean | null>(null);
-
-  const geofences = [
-    {
-      id: '1',
-      name: 'Posto trevo',
-      latitude: -10.996016,
-      longitude: -44.508953,
-      radius: 100,
-    },
-    {
-      id: '2',
-      name: 'Posto São Marcos',
-      latitude: -11.010147,
-      longitude: -44.509482,
-      radius: 100,
-    },
-  ];
 
   const requestPermissions = async () => {
     const ok = await requestGeofencePermissions();
@@ -94,16 +90,13 @@ export default function App() {
       try {
         await ensureGeofenceChannel();
         if (cancelled) return;
-        addGeofences(geofences);
+        addGeofences(GEOFENCES);
       } catch (e) {
         console.warn('Setup geofences:', e);
       }
     })();
     const subscription = addGeofenceEventListener((event) => {
-      log('App listener: evento recebido da lib', event?.geofenceId, event?.event);
-      notifyGeofenceEvent(event).catch((err) => {
-        warn('App listener: falha ao exibir notificação', err);
-      });
+      notifyGeofenceEvent(event).catch(() => {});
     });
     return () => {
       cancelled = true;

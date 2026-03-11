@@ -5,7 +5,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.util.Log
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReadableArray
@@ -22,7 +21,6 @@ class GeofenceManagerModule(reactContext: ReactApplicationContext) :
 
     companion object {
         const val NAME = "GeofenceManager"
-        const val LOG_TAG = "GeofenceManager"
         const val GEOFENCE_ACTION = "com.geofencemanager.GEOFENCE_TRANSITION"
         const val GEOFENCE_HEADLESS_TASK_NAME = "GeofenceManagerTransition"
         private const val GEOFENCE_REQUEST_CODE = 12345
@@ -91,9 +89,6 @@ class GeofenceManagerModule(reactContext: ReactApplicationContext) :
         // seriam emitidos para ele e o listener registrado na tela nunca receberia.
         if (reactContext.currentActivity != null) {
             GeofenceManagerModule.reactContextRef = reactContext
-            Log.d(LOG_TAG, "[Module] init: reactContextRef set (context has Activity)")
-        } else {
-            Log.d(LOG_TAG, "[Module] init: not storing reactContextRef (no Activity, headless context)")
         }
     }
 
@@ -103,11 +98,7 @@ class GeofenceManagerModule(reactContext: ReactApplicationContext) :
     private var geofencePendingIntent: PendingIntent? = null
 
     private fun getPendingIntent(): PendingIntent {
-        if (geofencePendingIntent != null) {
-            Log.d(LOG_TAG, "[Module] getPendingIntent: reusing existing")
-            return geofencePendingIntent!!
-        }
-        Log.d(LOG_TAG, "[Module] getPendingIntent: creating new PendingIntent")
+        geofencePendingIntent?.let { return it }
         val intent = Intent(applicationContext, GeofenceBroadcastReceiver::class.java).apply {
             action = GEOFENCE_ACTION
             setPackage(applicationContext.packageName)
@@ -125,7 +116,6 @@ class GeofenceManagerModule(reactContext: ReactApplicationContext) :
     override fun getName(): String = NAME
 
     override fun addGeofences(geofences: ReadableArray, promise: Promise) {
-        Log.d(LOG_TAG, "[Module] addGeofences: start count=${geofences.size()}")
         try {
             val list = mutableListOf<Geofence>()
             for (i in 0 until geofences.size()) {
@@ -152,11 +142,9 @@ class GeofenceManagerModule(reactContext: ReactApplicationContext) :
                 )
             }
             if (list.isEmpty()) {
-                Log.w(LOG_TAG, "[Module] addGeofences: list empty, resolve false")
                 promise.resolve(false)
                 return
             }
-            Log.d(LOG_TAG, "[Module] addGeofences: built ${list.size} geofences, saving prefs and requesting")
             saveDetailsToPrefs(applicationContext)
             val request = GeofencingRequest.Builder()
                 .setInitialTrigger(0)
@@ -164,18 +152,13 @@ class GeofenceManagerModule(reactContext: ReactApplicationContext) :
                 .build()
             geofencingClient.addGeofences(request, getPendingIntent())
                 .addOnSuccessListener {
-                    Log.d(LOG_TAG, "[Module] addGeofences: success, saving lastAddAt")
                     getPrefs(applicationContext).edit()
                         .putLong(PREFS_KEY_LAST_ADD_AT, System.currentTimeMillis())
                         .apply()
                     promise.resolve(true)
                 }
-                .addOnFailureListener { e ->
-                    Log.e(LOG_TAG, "[Module] addGeofences: failure", e)
-                    promise.resolve(false)
-                }
+                .addOnFailureListener { promise.resolve(false) }
         } catch (e: Exception) {
-            Log.e(LOG_TAG, "[Module] addGeofences: exception", e)
             promise.reject(e)
         }
     }
@@ -197,7 +180,6 @@ class GeofenceManagerModule(reactContext: ReactApplicationContext) :
     }
 
     override fun removeAllGeofences(promise: Promise) {
-        Log.d(LOG_TAG, "[Module] removeAllGeofences: start")
         synchronized(GeofenceManagerModule.geofenceNames) {
             GeofenceManagerModule.geofenceNames.clear()
             GeofenceManagerModule.geofenceDetailsMap.clear()

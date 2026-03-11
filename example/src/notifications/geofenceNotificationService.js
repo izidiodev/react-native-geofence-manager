@@ -7,7 +7,6 @@
  */
 
 import { GEOFENCE_CHANNEL_ID, EVENT_TYPE_LABELS } from './constants';
-import { log, warn, error } from '../logger';
 
 /** @type {import('@notifee/react-native') | null} */
 let notifeeModule = null;
@@ -95,7 +94,8 @@ function buildNotificationBody(ev) {
   parts.push(`ID: ${ev.geofenceId}`);
   if (ev.latitude != null && ev.longitude != null) {
     const coords = `${ev.latitude.toFixed(5)}, ${ev.longitude.toFixed(5)}`;
-    const radius = ev.radius != null ? ` · Raio ${Math.round(ev.radius)} m` : '';
+    const radius =
+      ev.radius != null ? ` · Raio ${Math.round(ev.radius)} m` : '';
     parts.push(`${coords}${radius}`);
   }
   return parts.join(' · ');
@@ -109,36 +109,24 @@ function buildNotificationBody(ev) {
  * @returns {Promise<void>}
  */
 export async function notifyGeofenceEvent(eventPayload) {
-  log('notifyGeofenceEvent: início', eventPayload?.geofenceId, eventPayload?.event);
   const mod = getNotifee();
-  if (!mod) {
-    warn('notifyGeofenceEvent: Notifee não disponível, ignorando');
-    return;
-  }
+  if (!mod) return;
 
   const notifee = mod.default ?? mod;
   const ev = normalizeGeofenceEvent(eventPayload);
-  log('notifyGeofenceEvent: evento normalizado', ev.geofenceId, ev.event);
   const channelId = await ensureGeofenceChannel();
   const title = buildNotificationTitle(ev.event);
   const body = buildNotificationBody(ev);
   const notificationId = `geofence-${ev.geofenceId}-${Date.now()}`;
-  log('notifyGeofenceEvent: exibindo notificação', notificationId, title);
 
-  try {
-    await notifee.displayNotification({
-      id: notificationId,
-      title,
-      body,
-      android: {
-        channelId,
-        pressAction: { id: 'default' },
-        autoCancel: true,
-      },
-    });
-    log('notifyGeofenceEvent: notificação exibida com sucesso', notificationId);
-  } catch (e) {
-    error('notifyGeofenceEvent: falha ao exibir', e);
-    throw e;
-  }
+  await notifee.displayNotification({
+    id: notificationId,
+    title,
+    body,
+    android: {
+      channelId,
+      pressAction: { id: 'default' },
+      autoCancel: true,
+    },
+  });
 }

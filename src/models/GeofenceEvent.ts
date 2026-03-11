@@ -1,4 +1,4 @@
-import type { GeofenceEventType } from "./GeofenceEventType";
+import type { GeofenceEventType } from './GeofenceEventType';
 
 export type GeofenceEvent = {
   geofenceId: string;

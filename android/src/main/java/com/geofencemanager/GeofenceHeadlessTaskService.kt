@@ -5,7 +5,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
 import android.os.Build
-import android.util.Log
 import com.facebook.react.HeadlessJsTaskService
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.jstasks.HeadlessJsTaskConfig
@@ -19,23 +18,14 @@ class GeofenceHeadlessTaskService : HeadlessJsTaskService() {
      * startForeground() é chamado para que o sistema inicie o serviço mesmo em background (dwell/exit).
      */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        Log.d(TAG, "[Headless] onStartCommand: start")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             ensureNotificationChannel()
             val notification = buildNotification(intent)
             startForeground(NOTIFICATION_ID, notification)
-            Log.d(TAG, "[Headless] onStartCommand: foreground started")
         }
-        val taskConfig = getTaskConfig(intent)
-        if (taskConfig == null) {
-            Log.w(TAG, "[Headless] onStartCommand: taskConfig null, return START_NOT_STICKY")
-            return START_NOT_STICKY
-        }
+        val taskConfig = getTaskConfig(intent) ?: return START_NOT_STICKY
         val ctx = reactContext
-        val hasInstance = ctx?.hasActiveReactInstance() == true
-        Log.d(TAG, "[Headless] onStartCommand: reactContext=${ctx != null} hasActiveReactInstance=$hasInstance")
         if (ctx != null && !ctx.hasActiveReactInstance()) {
-            Log.d(TAG, "[Headless] onStartCommand: no active instance, invoking createReactContextAndScheduleTask")
             HeadlessJsTaskService.acquireWakeLockNow(this)
             try {
                 val method = HeadlessJsTaskService::class.java.getDeclaredMethod(
@@ -44,31 +34,18 @@ class GeofenceHeadlessTaskService : HeadlessJsTaskService() {
                 )
                 method.isAccessible = true
                 method.invoke(this, taskConfig)
-                Log.d(TAG, "[Headless] onStartCommand: createReactContextAndScheduleTask invoked")
-            } catch (e: Exception) {
-                Log.e(TAG, "[Headless] onStartCommand: Failed to schedule task when instance inactive", e)
+            } catch (_: Exception) {
                 return super.onStartCommand(intent, flags, startId)
             }
             return START_REDELIVER_INTENT
         }
-        Log.d(TAG, "[Headless] onStartCommand: delegating to super")
         return super.onStartCommand(intent, flags, startId)
     }
 
     override fun getTaskConfig(intent: Intent?): HeadlessJsTaskConfig? {
-        if (intent == null) {
-            Log.w(TAG, "getTaskConfig: intent is null")
-            return null
-        }
-        val geofenceId = intent.getStringExtra(EXTRA_GEOFENCE_ID) ?: run {
-            Log.w(TAG, "getTaskConfig: geofenceId missing")
-            return null
-        }
-        val event = intent.getStringExtra(EXTRA_EVENT) ?: run {
-            Log.w(TAG, "getTaskConfig: event missing")
-            return null
-        }
-        Log.d(TAG, "[Headless] getTaskConfig: event=$event geofenceId=$geofenceId")
+        if (intent == null) return null
+        val geofenceId = intent.getStringExtra(EXTRA_GEOFENCE_ID) ?: return null
+        val event = intent.getStringExtra(EXTRA_EVENT) ?: return null
         val timestamp = intent.getDoubleExtra(EXTRA_TIMESTAMP, 0.0)
 
         val details = GeofenceManagerModule.getGeofenceDetails(this, geofenceId)
@@ -113,7 +90,6 @@ class GeofenceHeadlessTaskService : HeadlessJsTaskService() {
     }
 
     companion object {
-        private val TAG = GeofenceManagerModule.LOG_TAG
         private const val CHANNEL_ID = "geofence_manager_channel"
         private const val NOTIFICATION_ID = 9001
         const val EXTRA_GEOFENCE_ID = "geofenceId"
