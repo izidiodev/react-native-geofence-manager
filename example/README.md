@@ -82,6 +82,19 @@ You've successfully run and modified your React Native App. :partying_face:
 - If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
 - If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
 
+# Debug (logcat)
+
+Para inspecionar apenas os logs da lib (nativo) e do example (JS) e achar onde o fluxo de geofence para (ex.: dwell/exit sem notificação), use um único comando:
+
+```bash
+adb logcat GeofenceManager:V ReactNativeJS:V *:S
+```
+
+- **Lib (Kotlin)**: tag `GeofenceManager` — cada passo (Receiver, Module, Headless) está logado.
+- **Example (JS)**: tag `ReactNativeJS` — mensagens contêm `[GeofenceExample]` (listener, headless, notificação).
+
+Assim você vê se o evento saiu do nativo, chegou no JS da lib e no example, e se a notificação foi exibida ou falhou.
+
 # Troubleshooting
 
 If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.

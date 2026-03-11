@@ -38,7 +38,9 @@
     "lint": "eslint \"**/*.{js,ts,tsx}\"",
     "test": "jest",
     "release": "release-it --only-version",
-    "clean": "rm -rf node_modules example/node_modules lib android/build example/android/build example/android/app/build example/android/.gradle .yarn/cache && yarn cache clean && yarn install && yarn prepare"
+    "clean": "rm -rf node_modules example/node_modules lib android/build example/android/build example/android/app/build example/android/.gradle .yarn/cache && yarn cache clean && yarn install && yarn prepare",
+    "clean:caches": "del-cli lib node_modules/.cache example/node_modules/.cache example/android/app/build example/android/build example/android/.gradle example/android/app/.cxx android/build .metro --force",
+    "clean:build:android": "yarn clean:caches && yarn clean && yarn example android"
   },
   "keywords": [
     "react-native",
