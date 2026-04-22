@@ -12,7 +12,9 @@ import { logger } from '../../shared/logger';
 export type NormalizedGeofenceEvent = {
   geofenceId: string;
   event: string;
-  name?: string;
+  title?: string;
+  description?: string;
+  configId?: string;
   latitude?: number;
   longitude?: number;
   radius?: number;
@@ -34,6 +36,20 @@ function getNotifee(): typeof import('@notifee/react-native') | null {
   }
 }
 
+function readTransitionBranch(
+  raw: Record<string, unknown>,
+  event: string
+): { title?: string; description?: string; configId?: string } {
+  const branch = raw[event];
+  if (!branch || typeof branch !== 'object') return {};
+  const b = branch as Record<string, unknown>;
+  return {
+    title: b.title != null ? String(b.title) : undefined,
+    description: b.description != null ? String(b.description) : undefined,
+    configId: b.id != null ? String(b.id) : undefined,
+  };
+}
+
 /**
  * Normalizes the event payload to a stable internal format (headless may send different field names).
  */
@@ -41,13 +57,17 @@ export function normalizeGeofenceEvent(
   payload: unknown
 ): NormalizedGeofenceEvent {
   if (!payload || typeof payload !== 'object') {
-    return { geofenceId: '?', event: 'enter', name: '' };
+    return { geofenceId: '?', event: 'enter' };
   }
   const raw = payload as Record<string, unknown>;
+  const event = String(raw.event ?? 'enter');
+  const branch = readTransitionBranch(raw, event);
   return {
     geofenceId: String(raw.geofenceId ?? raw.requestId ?? '?'),
-    event: String(raw.event ?? 'enter'),
-    name: raw.name != null ? String(raw.name) : '',
+    event,
+    title: branch.title,
+    description: branch.description,
+    configId: branch.configId,
     latitude: typeof raw.latitude === 'number' ? raw.latitude : undefined,
     longitude: typeof raw.longitude === 'number' ? raw.longitude : undefined,
     radius: typeof raw.radius === 'number' ? raw.radius : undefined,
@@ -76,7 +96,7 @@ function buildNotificationTitle(eventType: string): string {
 
 function buildNotificationBody(ev: NormalizedGeofenceEvent): string {
   const parts: string[] = [];
-  if (ev.name) parts.push(ev.name);
+  if (ev.title) parts.push(ev.title);
   parts.push(`ID: ${ev.geofenceId}`);
   if (ev.latitude != null && ev.longitude != null) {
     const coords = `${ev.latitude.toFixed(5)}, ${ev.longitude.toFixed(5)}`;

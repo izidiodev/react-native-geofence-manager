@@ -10,6 +10,7 @@ export type {
   GeofenceEventType,
   GeofenceEvent,
   GeofenceModel,
+  GeofenceTransitionConfig,
 } from './models/index';
 
 const EVENT_NAME = 'onGeofenceTransition';
@@ -36,19 +37,6 @@ export function onGeofenceEvent(
 /**
  * Registra o handler da headless task para quando o app é acordado por um evento de geofence
  * (app morto ou em background). Deve ser chamado no index do app, antes de AppRegistry.registerComponent.
- *
- * @example
- * // index.js
- * import { AppRegistry } from 'react-native';
- * import { registerGeofenceHeadlessTask } from 'react-native-geofence-manager';
- * import App from './App';
- * import { name as appName } from './app.json';
- *
- * registerGeofenceHeadlessTask((event) => {
- *   console.log('Geofence (headless):', event.geofenceId, event.event);
- * });
- *
- * AppRegistry.registerComponent(appName, () => App);
  */
 export function registerGeofenceHeadlessTask(
   callback: (event: GeofenceEvent) => void

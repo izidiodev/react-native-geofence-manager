@@ -1,3 +1,3 @@
 export * from './GeofenceEventType';
-export * from './GeofenceModel';
+export type { GeofenceModel, GeofenceTransitionConfig } from './GeofenceModel';
 export * from './GeofenceEvent';

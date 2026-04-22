@@ -1,6 +1,6 @@
 {
   "name": "react-native-geofence-manager",
-  "version": "0.1.0-beta.12",
+  "version": "0.1.0-beta.16",
   "description": "React Native library.",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",

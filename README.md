@@ -60,7 +60,9 @@ const ok = await addGeofences([
     name: 'Loja centro',
     latitude: -23.5505,
     longitude: -46.6333,
-    radius: 150, // metros (opcional; padrão nativo ~100 m se omitido)
+    radius: 150,
+    // opcional: string livre (ex. JSON) — volta em GeofenceEvent.data
+    data: JSON.stringify({ lojaId: '123', promo: true }),
   },
 ]);
 // ok === true se o registro foi aceito pelo sistema
@@ -98,6 +100,7 @@ await removeAllGeofences();
 | `longitude`   | `number` | Sim         | Longitude do centro                |
 | `name`        | `string` | Não         | Nome exibido nos eventos           |
 | `radius`      | `number` | Não         | Raio em metros                     |
+| `data`        | `string` | Não         | Payload opaco; repassado no evento para você dar `JSON.parse` etc. |
 
 ---
 
@@ -106,6 +109,7 @@ await removeAllGeofences();
 - `geofenceId` — ID da geofence  
 - `event` — `'enter' | 'exit' | 'dwell'`  
 - `timestamp`, `name`, `latitude`, `longitude`, `radius` — quando disponíveis  
+- `data` — mesma string definida em `GeofenceModel.data` (vazio se não houver)  
 
 ---
 

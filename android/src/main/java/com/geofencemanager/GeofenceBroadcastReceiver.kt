@@ -7,9 +7,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.facebook.react.HeadlessJsTaskService
-import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.ReactApplicationContext
-import com.facebook.react.bridge.WritableMap
 import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
@@ -50,17 +48,12 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
                     val emitter = ctx.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
                     for (geofenceId in geofenceIds) {
                         val details = GeofenceManagerModule.getGeofenceDetails(context, geofenceId)
-                        val params = Arguments.createMap().apply {
-                            putString("geofenceId", geofenceId)
-                            putString("event", eventNameForRunnable)
-                            putDouble("timestamp", timestamp)
-                            putString("name", details?.name ?: "")
-                            details?.let {
-                                putDouble("latitude", it.latitude)
-                                putDouble("longitude", it.longitude)
-                                putDouble("radius", it.radius.toDouble())
-                            }
-                        }
+                        val params = GeofenceManagerModule.buildEventParams(
+                            geofenceId,
+                            eventNameForRunnable,
+                            timestamp,
+                            details
+                        ) ?: continue
                         emitter.emit("onGeofenceTransition", params)
                     }
                 } catch (_: Exception) { }
@@ -71,17 +64,28 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
         val appContext = context.applicationContext
         HeadlessJsTaskService.acquireWakeLockNow(appContext)
         for (geofence in triggeringGeofences) {
+            val details = GeofenceManagerModule.getGeofenceDetails(context, geofence.requestId)
+            if (GeofenceManagerModule.buildEventParams(
+                    geofence.requestId,
+                    eventName,
+                    timestamp,
+                    details
+                ) == null
+            ) {
+                continue
+            }
             val serviceIntent = Intent(appContext, GeofenceHeadlessTaskService::class.java).apply {
                 putExtra(GeofenceHeadlessTaskService.EXTRA_GEOFENCE_ID, geofence.requestId)
                 putExtra(GeofenceHeadlessTaskService.EXTRA_EVENT, eventName)
                 putExtra(GeofenceHeadlessTaskService.EXTRA_TIMESTAMP, timestamp)
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                appContext.startForegroundService(serviceIntent)
-            } else {
-                appContext.startService(serviceIntent)
-            }
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    appContext.startForegroundService(serviceIntent)
+                } else {
+                    appContext.startService(serviceIntent)
+                }
+            } catch (_: Exception) { }
         }
     }
-
 }

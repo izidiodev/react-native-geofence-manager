@@ -6,22 +6,14 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.os.Build
 import com.facebook.react.HeadlessJsTaskService
-import com.facebook.react.bridge.Arguments
 import com.facebook.react.jstasks.HeadlessJsTaskConfig
 
 class GeofenceHeadlessTaskService : HeadlessJsTaskService() {
 
-    /**
-     * Quando o app está em background/frozen, reactContext existe mas hasActiveReactInstance()
-     * retorna false e a task não roda. Nesse caso chamamos createReactContextAndScheduleTask
-     * (via reflexão) em onStartCommand para que dwell/exit sejam executados.
-     * startForeground() é chamado para que o sistema inicie o serviço mesmo em background (dwell/exit).
-     */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             ensureNotificationChannel()
-            val notification = buildNotification(intent)
-            startForeground(NOTIFICATION_ID, notification)
+            startForeground(NOTIFICATION_ID, buildNotification())
         }
         val taskConfig = getTaskConfig(intent) ?: return START_NOT_STICKY
         val ctx = reactContext
@@ -49,19 +41,12 @@ class GeofenceHeadlessTaskService : HeadlessJsTaskService() {
         val timestamp = intent.getDoubleExtra(EXTRA_TIMESTAMP, 0.0)
 
         val details = GeofenceManagerModule.getGeofenceDetails(this, geofenceId)
-        val data = Arguments.createMap().apply {
-            putString("geofenceId", geofenceId)
-            putString("event", event)
-            putDouble("timestamp", timestamp)
-            putString("name", details?.name ?: "")
-            putDouble("latitude", details?.latitude ?: 0.0)
-            putDouble("longitude", details?.longitude ?: 0.0)
-            putDouble("radius", details?.radius?.toDouble() ?: 0.0)
-        }
+        val params = GeofenceManagerModule.buildEventParams(geofenceId, event, timestamp, details)
+            ?: return null
 
         return HeadlessJsTaskConfig(
             GeofenceManagerModule.GEOFENCE_HEADLESS_TASK_NAME,
-            data,
+            params,
             5000L,
             false
         )
@@ -71,19 +56,18 @@ class GeofenceHeadlessTaskService : HeadlessJsTaskService() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Geofence",
+            "Drogasil",
             NotificationManager.IMPORTANCE_LOW
         ).apply { setShowBadge(false) }
         (getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
             .createNotificationChannel(channel)
     }
 
-    private fun buildNotification(intent: Intent?): Notification {
-        val event = intent?.getStringExtra(EXTRA_EVENT) ?: "geofence"
+    private fun buildNotification(): Notification {
         val smallIcon = applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info
         return Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("Geofence")
-            .setContentText("Evento: $event")
+            .setContentTitle("Drogasil")
+            .setContentText("")
             .setSmallIcon(smallIcon)
             .setPriority(Notification.PRIORITY_LOW)
             .build()
